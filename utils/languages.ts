@@ -17,11 +17,15 @@ const REGIONS: Record<string, string> = {
 
 export const baseLanguage = (code: string) => code.toLowerCase().split(/[-_]/)[0] ?? code;
 
-/** "Türkçe", "Portekizce (Brezilya)", "İngilizce (otomatik)". Unknown languages use YouTube's own name. */
-export function trackLabel(track: { languageCode: string; name: string; automatic: boolean }): string {
+/**
+ * "Türkçe", "Portekizce (Brezilya)", "İngilizce (otomatik)", "İngilizce (yapay zekâ)".
+ * Unknown languages use YouTube's own name.
+ */
+export function trackLabel(track: { languageCode: string; name: string; automatic: boolean; source?: "ai" }): string {
   const [, region] = track.languageCode.split(/[-_]/);
   const known = LANGUAGES[baseLanguage(track.languageCode)];
   const regionName = region ? REGIONS[region] ?? REGIONS[region.toUpperCase()] : undefined;
   const name = known ? (regionName ? `${known} (${regionName})` : known) : track.name.replace(/\s*\(auto-generated\)\s*/i, "") || track.languageCode;
+  if (track.source === "ai") return `${name} (yapay zekâ)`;
   return track.automatic ? `${name} (otomatik)` : name;
 }

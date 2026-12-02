@@ -11,6 +11,11 @@ const ICONS: Record<ErrorKind, IconName> = {
   restricted: "lock-outline",
   "no-captions": "subtitles-outline",
   format: "timer-sand",
+  "ai-quota": "calendar-clock",
+  "ai-busy": "timer-sand",
+  "ai-key": "key-alert-outline",
+  "ai-video": "video-off-outline",
+  "no-speech": "microphone-off",
 };
 
 /** What the user can do about it. */
@@ -21,6 +26,11 @@ const HINTS: Record<ErrorKind, string> = {
   restricted: "Herkese açık başka bir video dene.",
   "no-captions": "Altyazısı olan videolarda metin alınabilir.",
   format: "YouTube'da bir değişiklik olmuş olabilir. Biraz sonra tekrar dene.",
+  "ai-quota": "Yarın tekrar dene. Altyazılı videolar bu arada çalışmaya devam eder.",
+  "ai-busy": "Bir dakika sonra tekrar dene.",
+  "ai-key": "Uygulamanın yeni bir anahtarla güncellenmesi gerekiyor.",
+  "ai-video": "Yapay zekâ yalnızca herkese açık videoları açabilir.",
+  "no-speech": "Sadece müzik olan videolarda metin çıkmaz.",
 };
 
 type Props = { error: UserFacingError; onRetry: () => void; onHome: () => void };

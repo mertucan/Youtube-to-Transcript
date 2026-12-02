@@ -1,5 +1,6 @@
 # EAS Build uploads the project using this file instead of .gitignore.
-# It mirrors .gitignore (the app has no secrets, so .env stays out too).
+# It mirrors .gitignore, except that `.env` IS uploaded, so that
+# EXPO_PUBLIC_GEMINI_API_KEY is bundled into the APK.
 node_modules/
 .expo/
 .expo-shared/
@@ -26,8 +27,7 @@ ios/
 *.key
 *.mobileprovision
 
-# Secrets (the app has none today; keep it that way)
-.env
+# Other env files stay out
 .env.*
 !.env.example
 

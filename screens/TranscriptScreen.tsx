@@ -18,7 +18,7 @@ import { trackLabel } from "../utils/languages";
 import { watchUrl } from "../utils/youtubeLink";
 
 export type Job =
-  | { status: "loading"; videoId: string; index: number; total: number }
+  | { status: "loading"; videoId: string; index: number; total: number; message?: string }
   | { status: "error"; error: UserFacingError }
   | { status: "ready"; video: SavedVideo; fromCache: boolean };
 
@@ -51,9 +51,10 @@ function Loading({ job, onBack }: { job: Extract<Job, { status: "loading" }>; on
           <View style={styles.metaBody}>
             <View style={styles.loadingRow} accessibilityLiveRegion="polite">
               <ActivityIndicator color={colors.accent} />
-              <Text style={styles.loadingText}>Metin alınıyor…</Text>
+              <Text style={[styles.loadingText, styles.loadingFlex]}>{job.message ?? "Metin alınıyor…"}</Text>
             </View>
             {job.total > 1 && <Text style={text.small}>{job.index + 1}. video, toplam {job.total}</Text>}
+            {job.message && <Text style={text.small}>Uzun videolarda birkaç dakika sürebilir. Uygulamayı açık tut.</Text>}
           </View>
         </View>
         <View style={[styles.paper, shadow(1)]}><TextSkeleton lines={12} /></View>
@@ -141,7 +142,9 @@ function Ready({ video, settings, trackLoading, refreshing, onBack, onRefresh, o
             ))
           )}
         </View>
-        {automatic && paragraphs.length > 0 && (
+        {track?.source === "ai" && paragraphs.length > 0 ? (
+          <Text style={[text.small, styles.note]}>Bu videonun altyazısı olmadığı için metin yapay zekâyla videodan çıkarıldı; bazı kelimeler ve zamanlar hatalı olabilir.</Text>
+        ) : automatic && paragraphs.length > 0 && (
           <Text style={[text.small, styles.note]}>Bu metin YouTube'un otomatik altyazısından alındı; noktalama ve bazı kelimeler hatalı olabilir.</Text>
         )}
       </ScrollView>
@@ -190,6 +193,7 @@ const styles = StyleSheet.create({
   link: { fontSize: 15, color: colors.accentInk, fontWeight: "700", textDecorationLine: "underline" },
   loadingRow: { flexDirection: "row", alignItems: "center", gap: space.sm, minHeight: 32 },
   loadingText: { fontSize: 19, fontWeight: "700", color: colors.ink },
+  loadingFlex: { flexShrink: 1 },
   chips: { gap: space.sm, paddingHorizontal: space.xs },
   chip: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.lineStrong, backgroundColor: colors.surface },
   chipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },

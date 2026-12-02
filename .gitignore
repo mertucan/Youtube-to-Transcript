@@ -25,7 +25,7 @@ ios/
 *.key
 *.mobileprovision
 
-# Secrets (the app has none today; keep it that way)
+# Secrets: the Gemini key stays out of Git (see .easignore for EAS uploads)
 .env
 .env.*
 !.env.example

@@ -5,15 +5,21 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-const message = process.argv.slice(2).join(" ").trim() || "Güncelleme";
+const message = process.argv.slice(2).filter(a => a !== "--no-ai").join(" ").trim() || "Güncelleme";
 
-// The app has no .env values today. If one is added later: `eas update --environment`
-// sets EXPO_NO_DOTENV, so .env would be ignored and the update would ship without it.
-// Its values are therefore read here and passed in directly, and --clear-cache stops
-// Metro from reusing a bundle built without them.
+// `eas update --environment` sets EXPO_NO_DOTENV, so .env would be ignored and the
+// update would ship without the Gemini key. Its values are read here and passed in
+// directly, and --clear-cache stops Metro from reusing a bundle built without them.
 const envPath = new URL("../.env", import.meta.url);
 const dotenv = existsSync(envPath) ? Object.fromEntries(readFileSync(envPath, "utf8").split(/\r?\n/)
   .map(line => line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map(m => [m[1], m[2].replace(/^["']|["']$/g, "")])) : {};
+const key = dotenv.EXPO_PUBLIC_GEMINI_API_KEY ?? "";
+if ((!key || key.startsWith("PASTE_")) && !process.argv.includes("--no-ai")) {
+  // Publishing without it would switch off transcripts for videos without captions on every phone.
+  console.error("EXPO_PUBLIC_GEMINI_API_KEY is missing from .env; nothing was published.");
+  console.error("Copy .env.example to .env and paste the key, or add --no-ai to publish without it on purpose.");
+  process.exit(1);
+}
 
 const path = new URL("../app.json", import.meta.url);
 const original = readFileSync(path, "utf8");

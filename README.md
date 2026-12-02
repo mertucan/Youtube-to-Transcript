@@ -16,14 +16,15 @@ The screenshots are rendered from the app's web build in headless Chrome at phon
 
 ## What it does
 
-A small personal-use Android app. You give it a YouTube link; it fetches the video's **transcript** (the spoken text from its captions) and shows it in large, comfortable type. One tap copies it all or shares it (WhatsApp, e-mail, notes…).
+A small personal-use Android app. You give it a YouTube link; it fetches the video's **transcript** (the spoken text, from the video's captions) and shows it in large, comfortable type. One tap copies it all or shares it (WhatsApp, e-mail, notes…).
 
 - **Three ways to give a link:** the big *Linki Yapıştır ve Başla* button (reads the clipboard), *Paylaş → Kolay Transkript* in the YouTube app, or typing it in.
 - **Two views:** *Düz metin* (paragraphs, ready to paste anywhere) and *Zamanlı* (`[02:15] …` lines). *Tümünü Kopyala* copies whichever view is shown.
 - **Languages:** when a video has several caption tracks, chips such as *Türkçe* and *İngilizce (otomatik)* switch between them.
 - **History:** every transcript is saved on the phone and opens instantly, without internet, from *Son Videolar*.
 - **Settings:** text size (A− / A+), hiding notes such as `[Müzik]`, deleting history.
-- **No** translation, summaries, AI, video playback, backend, accounts or API keys.
+- **Videos without captions:** with a free Gemini API key in `.env`, Gemini listens to the video and writes the transcript in the spoken language (it does not translate). Without a key, the app says the video has no captions.
+- **No** translation, summaries, video playback, backend or accounts.
 
 The interface is in Turkish and made for someone who is not comfortable with technology: few screens, large text and buttons (at least 56 pt), plain error messages, each with *Tekrar Dene*.
 
@@ -39,6 +40,8 @@ link (paste / share / type)
               1. POST youtubei/v1/player (Android client) → title, channel, length, caption tracks
               2. pick a track: human Turkish → human in the spoken language → any human → automatic
               3. GET <track baseUrl>&fmt=json3 → caption lines (time + text)
+          └─ services/gemini.ts       no captions at all? Gemini transcribes the video from its link
+                                      (10-minute sections; only with a key in .env)
           └─ services/cache.ts        saved in AsyncStorage (max 200 videos)
   └─ utils/cues.ts + utils/text.ts    clean text, paragraphs, [mm:ss] lines
 ```
@@ -48,7 +51,12 @@ link (paste / share / type)
   - Automatic captions usually have no punctuation. A new paragraph starts at a silence longer than 1.5 s, or after about 70–80 words.
   - Human captions (and the newer automatic captions that do have punctuation) are split at sentence ends, about every 45 words. An ellipsis (`...`) does not count as a sentence end, because captions use it for pauses.
 - **Several links** pasted at once are fetched one after another. Each is saved to the history, and the first one opens.
-- **No captions, no text:** a video without captions says so (*Bu videonun altyazısı yok…*). The app never makes up text.
+- **No captions:** captions are always tried first. If a video has none, the app sends the YouTube link to Gemini ([services/gemini.ts](services/gemini.ts)):
+  - videos longer than 12 minutes go in 10-minute sections, one request each;
+  - the loading screen shows the progress (*Altyazı yok, yapay zekâ videoyu dinliyor… (2/8)*);
+  - the result is labelled *İngilizce (yapay zekâ)* and carries a note that it was made by AI;
+  - it is saved like any other transcript, so it opens again offline and without using quota.
+  Without a key, or for private videos, the app says the video has no captions.
 
 ### Why these methods (checked December 2026)
 
@@ -59,7 +67,7 @@ link (paste / share / type)
 | Caption URLs on the watch web page | Return empty bodies without a proof-of-origin token. | Not used. |
 | Innertube `youtubei/v1/player` with the **Android** client | Returns title, channel, length and caption tracks; the track URLs download normally with `fmt=json3`. | **Used**, isolated in [services/transcript.ts](services/transcript.ts). |
 | oEmbed (`youtube.com/oembed`) | Public title and channel. | Fallback when the player gives no title. |
-| Speech-to-text for videos without captions | Needs a paid service or a large on-device model. | Not done; the app says the video has no captions. |
+| Gemini video understanding with the YouTube URL ([docs](https://ai.google.dev/gemini-api/docs/video-understanding)) | Free tier; public videos only; about 8 hours of video per day; `video_metadata` offsets allow sections. | **Used** only for videos without captions, at low media resolution (only the sound matters). |
 
 ### End-to-end test with real videos (December 2026)
 
@@ -72,6 +80,7 @@ link (paste / share / type)
 | "Me at the zoo" (0:19) | English, German | Human English track chosen (no Turkish track). |
 | A song with no captions | none | *Bu videonun altyazısı yok* error. |
 | A made-up ID | — | *Video bulunamadı* error. |
+| English talk without captions (1:11:57) | none | Gemini: 8 sections in about 2.5 minutes, 9,016 words in 163 paragraphs; the last line is at 1:11:52. |
 
 ## Project structure
 
@@ -80,7 +89,8 @@ App.tsx                    screens and flow (simple state, no navigation library
 screens/                   HomeScreen, TranscriptScreen, SettingsScreen (history + settings)
 components/                theme.ts (colours, type, spacing), buttons, rows, error view, skeleton
 services/transcript.ts     everything that talks to YouTube
-services/library.ts        saved copy → YouTube → save; language switching
+services/gemini.ts         everything that talks to Gemini (videos without captions)
+services/library.ts        saved copy → YouTube captions → Gemini → save; language switching
 services/cache.ts          history and saved transcripts (AsyncStorage)
 services/settings.ts       text size, notes on/off, last view
 services/updates.ts        over-the-air updates and the update notification
@@ -104,7 +114,23 @@ assets/                    icons, Literata font (SIL Open Font License, assets/f
    npm install
    ```
 
-There are no API keys and no `.env` file to fill in.
+### Gemini key (optional, for videos without captions)
+
+1. Create a free key at [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey).
+2. Copy the example file and paste the key into it:
+
+   ```powershell
+   copy .env.example .env
+   ```
+
+   ```
+   EXPO_PUBLIC_GEMINI_API_KEY=your key
+   ```
+
+- `.env` is in `.gitignore`, so the key never reaches GitHub.
+- `.easignore` lets EAS Build upload `.env`, and `npm run update` passes the key in, so the key is bundled into the APK and the updates.
+- Anyone who has the APK could dig the key out of it. That is acceptable for a personal app with a free key; do not use a paid key here.
+- Without a key everything else works; videos without captions just say so.
 
 ## Try it on the phone with Expo Go
 
@@ -176,6 +202,7 @@ npm run update -- "Kısa açıklama"
 ```
 
 [scripts/publish-update.mjs](scripts/publish-update.mjs) does the following:
+- stops if `.env` has no Gemini key, because the update would switch off transcripts for videos without captions on every phone (add `--no-ai` to publish without it on purpose);
 - raises the release number (1.0.0 → 1.0.1);
 - runs `eas update --platform android --channel preview --environment preview --clear-cache`, for Android only (the iOS step is not needed and can hang on Windows);
 - if publishing fails, puts the old `app.json` back, so the next try uses the same number.
@@ -203,7 +230,7 @@ Only JavaScript changes travel as updates. New native packages, new permissions 
 npm run typecheck     # TypeScript, strict
 npm test              # Jest unit tests (jest-expo)
 npx expo-doctor       # Expo dependency and config checks
-npm run e2e           # real YouTube requests from Node (needs internet; not part of npm test)
+npm run e2e           # real YouTube (and, with a key, Gemini) requests from Node; not part of npm test
 ```
 
 The unit tests cover:
@@ -234,6 +261,18 @@ Other scripts:
 5. Technical details of "format" errors are written to the app's local log ([services/log.ts](services/log.ts), AsyncStorage key `kolay-transkript/log/v1`).
 
 Then send the fix to the phones with `npm run update -- "Transkript düzeltmesi"`. No new APK is needed.
+
+**Videos without captions stopped working** (*yapay zekâ servisi şu an yanıt vermiyor* every time):
+1. A Gemini model was probably retired or renamed. Update `MODELS` in [services/gemini.ts](services/gemini.ts).
+2. To list the models your key can use:
+
+   ```powershell
+   curl "https://generativelanguage.googleapis.com/v1beta/models" -H "x-goog-api-key: YOUR_KEY"
+   ```
+
+3. Check with `npm run e2e -- -t Gemini`, then publish with `npm run update`.
+
+*Altyazısız videolar için bugünkü ücretsiz hak doldu* means the free daily limit was reached. Each model has its own limit, and the app moves to the next model by itself. When all of them are used up, it works again the next day.
 
 **Storage:** transcripts are kept in AsyncStorage, which Android limits to about 6 MB by default. That is roughly 100–300 videos, depending on their length. When a save fails because storage is full, the oldest videos are removed automatically and the save is tried again.
 

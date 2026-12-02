@@ -62,7 +62,10 @@ export default function App() {
     for (const [index, link] of links.entries()) {
       if (id !== generation.current) return;
       setJob({ status: "loading", videoId: link.videoId, index, total: links.length });
-      try { opened.push(await openVideo(link.videoId)); }
+      const progress = (message: string | null) => {
+        if (id === generation.current) setJob({ status: "loading", videoId: link.videoId, index, total: links.length, message: message ?? undefined });
+      };
+      try { opened.push(await openVideo(link.videoId, progress)); }
       catch (error) { failed.push(toUserFacing(error)); }
       refreshHistory();
     }

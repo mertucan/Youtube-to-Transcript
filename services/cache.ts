@@ -6,7 +6,11 @@ import { CaptionLine } from "../utils/cues";
  * time. One AsyncStorage entry per video plus a small index for the history
  * list. Lines are stored as [start, duration, text] to keep entries small.
  */
-export type TrackMeta = { id: string; languageCode: string; name: string; automatic: boolean };
+export type TrackMeta = {
+  id: string; languageCode: string; name: string; automatic: boolean;
+  /** "ai": written by Gemini because the video has no captions. Missing means a YouTube caption track. */
+  source?: "ai";
+};
 export type SavedVideo = {
   videoId: string;
   title: string;
