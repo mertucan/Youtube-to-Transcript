@@ -1,0 +1,78 @@
+{
+  "expo": {
+    "name": "Kolay Transkript",
+    "slug": "kolay-transkript",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "kolaytranskript",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#F5F6FA",
+    "android": {
+      "package": "com.kolaytranskript.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon-mono.png",
+        "backgroundColor": "#5B3BD6"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain"
+            ]
+          }
+        }
+      ],
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "arm64-v8a"
+            ],
+            "useLegacyPackaging": true
+          }
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Literata_400Regular.ttf",
+            "./assets/fonts/Literata_700Bold.ttf"
+          ]
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#5B3BD6"
+        }
+      ]
+    ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/d6456c5e-ddc8-4740-a178-23007102cdb7",
+      "checkAutomatically": "NEVER"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "d6456c5e-ddc8-4740-a178-23007102cdb7"
+      },
+      "release": "1.0.0"
+    }
+  }
+}
